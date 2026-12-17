@@ -93,6 +93,13 @@ assert E_SCHOOL in S and J_SCHOOL in S
 Z['v'][KEY] = {'e': [{'a': 1, 'b': L, 's': [E_SCHOOL], 't': [T_E]}],
                'j': [{'a': 1, 'b': L, 's': [J_SCHOOL], 't': [T_J]}]}
 
+# 中崎里國中段：原文「竹山國中：竹山鎮：…中和里、中崎里、硘磘里…」為全里確定指派，國中表、國小表與前山附表
+# 對中崎里都沒有附註或條件；拿掉 Codex 誤加的條件標記 m／p（Line神 QA 2026-11-26、11-27 決定），s、t 不動。
+MK = '竹山鎮|中崎里'
+mj = Z['v'][MK]['j']
+assert len(mj) == 1 and (mj[0]['a'], mj[0]['b'], mj[0]['s']) == (1, V[MK], [J_SCHOOL]) and V[MK] == 13, mj
+mj[0].pop('m', None); mj[0].pop('p', None)
+
 # 全縣檢查：鍵 ⊆ 圖資、校碼 ⊆ 名錄、逐里逐鄰涵蓋
 assert set(Z['v']) <= set(V), set(Z['v']) - set(V)
 missing = sorted(set(V) - set(Z['v']))
@@ -118,6 +125,7 @@ assert not [g for g in gaps if g.startswith(KEY)], gaps
 for k, lv, exp in SPOT:
     got = [(x['a'], x['b'], sorted(x['s'])) for x in Z['v'][k][lv]]
     assert got == [(a, b, sorted(s)) for a, b, s in exp], (k, lv, got)
+assert all('m' not in x and 'p' not in x for x in Z['v'][MK]['j']), Z['v'][MK]['j']   # 中崎里國中：確定指派，不得帶條件標記
 print('抽查 OK：', len({k for k, _, _ in SPOT}), '里')
 
 M = Z['meta']
@@ -128,8 +136,10 @@ NEWN = ('官方資料平台 data.nantou.gov.tw/dataset/doe-02 於 Codex 整理�
         '2026-11-26 重試：預設 curl 回 403，改用瀏覽器 User-Agent 可正常下載，國小／國中 115 學年度 PDF 與鏡像 sha256 完全相同（修訂 115年3月4日）。')
 M['notes'] = [NEWN if n in (OLDN, NEWN) else n for n in M['notes']]
 M['notes'] = [n for n in M['notes'] if not n.startswith('竹山鎮硘磘里：')] + [ADJ_NOTE]
+MK_NOTE = '竹山鎮中崎里：國中表原文「竹山國中：竹山鎮：…中和里、中崎里、硘磘里…」為全里確定指派，原先誤加的條件標記已拿掉（2026-12-17 依 QA 決定修正）。'
+M['notes'] = [n for n in M['notes'] if not n.startswith('竹山鎮中崎里：')] + [MK_NOTE]
 M['updated'] = TODAY
-M['check'] = {'checked': TODAY, 'scope': '全縣鍵與逐鄰涵蓋檢查；本次只改 竹山鎮|硘[磘]里',
+M['check'] = {'checked': TODAY, 'scope': '全縣鍵與逐鄰涵蓋檢查；本次新增 竹山鎮|硘[磘]里，並拿掉 竹山鎮|中崎里 國中段的條件標記',
               'village_keys': f'zones.json {len(Z["v"])} 鍵 = data/c/{CODE}/villages.json 有村名者 {len(V)} 鍵（差集 0）',
               'added': {KEY: '國小 前山國小 1-11鄰；國中 竹山國中 1-11鄰（全里）'},
               'empty_neighbors_existing': gaps,
